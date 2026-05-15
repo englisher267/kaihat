@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>思考タイプ診断 | MARUI × PHILOSOPHY</title>
+  <style>
+    /* ── Reset & Base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --gold:        #C9A84C;
+      --gold-light:  #E8C97A;
+      --gold-dim:    #8B6E2E;
+      --navy:        #0D1B2E;
+      --navy-mid:    #162640;
+      --navy-light:  #1E3558;
+      --offwhite:    #F5F0E8;
+      --offwhite-dim:#D8D0C0;
+      --text-main:   #F5F0E8;
+      --text-sub:    #C4BAA8;
+      --serif:       'Hiragino Mincho ProN', 'Yu Mincho', 'Georgia', serif;
+      --sans:        'Hiragino Sans', 'Yu Gothic', 'Helvetica Neue', sans-serif;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      background: var(--navy);
+      color: var(--text-main);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── App Container ── */
+    #app {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ── Screen ── */
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 24px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.5s ease;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .screen.active {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    /* ── Ambient Background ── */
+    .bg-texture {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 20% 20%, rgba(201,168,76,0.06) 0%, transparent 60%),
+        radial-gradient(ellipse at 80% 80%, rgba(201,168,76,0.04) 0%, transparent 60%),
+        linear-gradient(160deg, #0D1B2E 0%, #162640 50%, #0D1B2E 100%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .screen > * { position: relative; z-index: 1; }
+
+    /* ── Opening Screen ── */
+    #screen-opening {
+      background: transparent;
+    }
+
+    .opening-emblem {
+      width: 56px;
+      height: 56px;
+      margin-bottom: 40px;
+      opacity: 0.85;
+    }
+
+    .opening-label {
+      font-family: var(--sans);
+      font-size: 9px;
+      letter-spacing: 0.3em;
+      color: var(--gold);
+      text-transform: uppercase;
+      margin-bottom: 32px;
+      opacity: 0.8;
+    }
+
+    .opening-title {
+      font-family: var(--serif);
+      font-size: 26px;
+      font-weight: 400;
+      line-height: 1.6;
+      text-align: center;
+      color: var(--offwhite);
+      margin-bottom: 20px;
+      letter-spacing: 0.04em;
+    }
+
+    .opening-divider {
+      width: 40px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+      margin: 0 auto 20px;
+    }
+
+    .opening-sub {
+      font-family: var(--serif);
+      font-size: 13px;
+      line-height: 1.9;
+      text-align: center;
+      color: var(--text-sub);
+      margin-bottom: 56px;
+      letter-spacing: 0.05em;
+    }
+
+    /* ── Primary Button ── */
+    .btn-primary {
+      display: block;
+      width: 100%;
+      max-width: 280px;
+      padding: 18px 24px;
+      background: linear-gradient(135deg, var(--gold-dim) 0%, var(--gold) 50%, var(--gold-light) 100%);
+      color: var(--navy);
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      text-align: center;
+      border: none;
+      cursor: pointer;
+      outline: none;
+      -webkit-tap-highlight-color: transparent;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-primary::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(255,255,255,0);
+      transition: background 0.2s ease;
+    }
+
+    .btn-primary:active::before {
+      background: rgba(255,255,255,0.15);
+    }
+
+    .btn-secondary {
+      display: block;
+      width: 100%;
+      max-width: 280px;
+      padding: 16px 24px;
+      background: transparent;
+      color: var(--gold);
+      font-family: var(--sans);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      text-align: center;
+      border: 1px solid var(--gold-dim);
+      cursor: pointer;
+      outline: none;
+      margin-top: 12px;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* ── Question Screen ── */
+    #screen-question {
+      justify-content: flex-start;
+      padding-top: 0;
+    }
+
+    .question-header {
+      width: 100%;
+      padding: 52px 28px 28px;
+      flex-shrink: 0;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 12px;
+    }
+
+    .progress-label {
+      font-family: var(--sans);
+      font-size: 9px;
+      letter-spacing: 0.25em;
+      color: var(--gold);
+      opacity: 0.7;
+      text-transform: uppercase;
+    }
+
+    .progress-count {
+      font-family: var(--serif);
+      font-size: 13px;
+      color: var(--text-sub);
+      letter-spacing: 0.05em;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 1px;
+      background: rgba(201,168,76,0.15);
+      position: relative;
+    }
+
+    .progress-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      height: 100%;
+      background: linear-gradient(90deg, var(--gold-dim), var(--gold));
+      transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .question-axis {
+      font-family: var(--sans);
+      font-size: 9px;
+      letter-spacing: 0.25em;
+      color: var(--gold);
+      opacity: 0.6;
+      text-transform: uppercase;
+      margin-top: 20px;
+      margin-bottom: 0;
+    }
+
+    .question-body {
+      flex: 1;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 0 28px 40px;
+    }
+
+    .question-text {
+      font-family: var(--serif);
+      font-size: 20px;
+      font-weight: 400;
+      line-height: 1.7;
+      color: var(--offwhite);
+      margin-bottom: 44px;
+      letter-spacing: 0.03em;
+    }
+
+    /* ── Choice Cards ── */
+    .choices {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      width: 100%;
+    }
+
+    .choice-card {
+      width: 100%;
+      background: rgba(30, 53, 88, 0.4);
+      border: 1px solid rgba(201,168,76,0.2);
+      padding: 22px 24px;
+      cursor: pointer;
+      outline: none;
+      text-align: left;
+      -webkit-tap-highlight-color: transparent;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.25s ease, background 0.25s ease;
+    }
+
+    .choice-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(201,168,76,0.1), transparent);
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .choice-card:active {
+      border-color: var(--gold);
+      background: rgba(201,168,76,0.08);
+    }
+
+    .choice-card:active::before {
+      opacity: 1;
+    }
+
+    .choice-label {
+      font-family: var(--sans);
+      font-size: 9px;
+      letter-spacing: 0.25em;
+      color: var(--gold);
+      opacity: 0.6;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .choice-text {
+      font-family: var(--serif);
+      font-size: 15px;
+      line-height: 1.75;
+      color: var(--offwhite);
+      letter-spacing: 0.03em;
+    }
+
+    /* ── Transition Flash ── */
+    .flash {
+      position: fixed;
+      inset: 0;
+      background: var(--navy);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 100;
+      transition: opacity 0.15s ease;
+    }
+
+    .flash.show {
+      opacity: 0.6;
+    }
+
+    /* ── Result Screen ── */
+    #screen-result {
+      justify-content: flex-start;
+      padding: 0;
+    }
+
+    .result-inner {
+      width: 100%;
+      min-height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding: 56px 28px 40px;
+    }
+
+    .result-label {
+      font-family: var(--sans);
+      font-size: 9px;
+      letter-spacing: 0.3em;
+      color: var(--gold);
+      opacity: 0.7;
+      text-transform: uppercase;
+      margin-bottom: 32px;
+    }
+
+    .result-type-name {
+      font-family: 'Georgia', var(--serif);
+      font-size: 38px;
+      font-weight: 400;
+      color: var(--offwhite);
+      letter-spacing: 0.04em;
+      line-height: 1.15;
+      margin-bottom: 6px;
+    }
+
+    .result-type-prefix {
+      font-family: var(--sans);
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      color: var(--gold-dim);
+      text-transform: uppercase;
+      margin-bottom: 2px;
+      display: block;
+    }
+
+    .result-subcopy {
+      font-family: var(--serif);
+      font-size: 14px;
+      color: var(--gold);
+      letter-spacing: 0.08em;
+      margin-bottom: 28px;
+      opacity: 0.9;
+    }
+
+    .result-divider {
+      width: 100%;
+      height: 1px;
+      background: linear-gradient(90deg, var(--gold-dim), transparent);
+      margin-bottom: 28px;
+      opacity: 0.4;
+    }
+
+    .result-axes {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+    }
+
+    .axis-tag {
+      font-family: var(--sans);
+      font-size: 9px;
+      letter-spacing: 0.18em;
+      color: var(--navy);
+      background: var(--gold);
+      padding: 4px 10px;
+      opacity: 0.85;
+    }
+
+    .result-description {
+      font-family: var(--serif);
+      font-size: 15px;
+      line-height: 2;
+      color: var(--text-sub);
+      margin-bottom: 36px;
+      letter-spacing: 0.04em;
+    }
+
+    .philosopher-card {
+      background: rgba(201,168,76,0.06);
+      border: 1px solid rgba(201,168,76,0.2);
+      padding: 24px;
+      margin-bottom: 36px;
+    }
+
+    .philosopher-label {
+      font-family: var(--sans);
+      font-size: 9px;
+      letter-spacing: 0.25em;
+      color: var(--gold);
+      opacity: 0.6;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .philosopher-name {
+      font-family: var(--serif);
+      font-size: 18px;
+      color: var(--offwhite);
+      margin-bottom: 12px;
+      letter-spacing: 0.05em;
+    }
+
+    .philosopher-quote {
+      font-family: var(--serif);
+      font-size: 13px;
+      line-height: 1.9;
+      color: var(--text-sub);
+      letter-spacing: 0.04em;
+      font-style: italic;
+    }
+
+    .result-btn-area {
+      margin-top: auto;
+      padding-top: 8px;
+    }
+
+    /* ── Card Screen ── */
+    #screen-card {
+      justify-content: flex-start;
+      padding: 0;
+    }
+
+    .card-inner {
+      width: 100%;
+      min-height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 56px 28px 48px;
+    }
+
+    .card-label {
+      font-family: var(--sans);
+      font-size: 9px;
+      letter-spacing: 0.3em;
+      color: var(--gold);
+      opacity: 0.7;
+      text-transform: uppercase;
+      margin-bottom: 36px;
+      align-self: flex-start;
+    }
+
+    .card-copy {
+      font-family: var(--serif);
+      font-size: 22px;
+      font-weight: 400;
+      line-height: 1.65;
+      text-align: center;
+      color: var(--offwhite);
+      margin-bottom: 44px;
+      letter-spacing: 0.05em;
+    }
+
+    /* ── Credit Card Mock ── */
+    .credit-card-mock {
+      width: 100%;
+      max-width: 320px;
+      aspect-ratio: 85.6 / 54;
+      background: linear-gradient(135deg, #1A2E4A 0%, #0D1B2E 40%, #1E3558 70%, #0D1B2E 100%);
+      border: 1px solid rgba(201,168,76,0.35);
+      position: relative;
+      overflow: hidden;
+      box-shadow:
+        0 20px 60px rgba(0,0,0,0.5),
+        0 0 0 1px rgba(201,168,76,0.1),
+        inset 0 1px 0 rgba(201,168,76,0.15);
+      margin-bottom: 48px;
+    }
+
+    .card-mock-bg {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 85% 15%, rgba(201,168,76,0.12) 0%, transparent 50%),
+        radial-gradient(ellipse at 15% 85%, rgba(201,168,76,0.06) 0%, transparent 40%);
+    }
+
+    .card-mock-stripe {
+      position: absolute;
+      top: 22%;
+      left: 0;
+      right: 0;
+      height: 24%;
+      background: linear-gradient(180deg, rgba(201,168,76,0.06) 0%, rgba(201,168,76,0.12) 50%, rgba(201,168,76,0.06) 100%);
+    }
+
+    .card-mock-logo {
+      position: absolute;
+      top: 14%;
+      right: 7%;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+    }
+
+    .card-mock-logo-text {
+      font-family: var(--sans);
+      font-size: 6px;
+      letter-spacing: 0.18em;
+      color: rgba(201,168,76,0.5);
+      text-transform: uppercase;
+    }
+
+    .card-mock-circles {
+      display: flex;
+      margin-top: 3px;
+    }
+
+    .card-mock-circle {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      opacity: 0.7;
+    }
+
+    .card-mock-circle:first-child {
+      background: var(--gold);
+      margin-right: -6px;
+    }
+
+    .card-mock-circle:last-child {
+      background: var(--gold-dim);
+    }
+
+    .card-mock-content {
+      position: absolute;
+      bottom: 14%;
+      left: 7%;
+      right: 7%;
+    }
+
+    .card-mock-type {
+      font-family: 'Georgia', serif;
+      font-size: 11px;
+      color: var(--gold);
+      letter-spacing: 0.12em;
+      margin-bottom: 3px;
+      opacity: 0.9;
+    }
+
+    .card-mock-name {
+      font-family: var(--sans);
+      font-size: 7px;
+      letter-spacing: 0.22em;
+      color: rgba(245,240,232,0.5);
+      text-transform: uppercase;
+    }
+
+    .card-mock-number {
+      position: absolute;
+      bottom: 34%;
+      left: 7%;
+      font-family: var(--sans);
+      font-size: 9px;
+      letter-spacing: 0.22em;
+      color: rgba(201,168,76,0.3);
+    }
+
+    .card-sub {
+      font-family: var(--serif);
+      font-size: 13px;
+      line-height: 1.9;
+      text-align: center;
+      color: var(--text-sub);
+      margin-bottom: 40px;
+      letter-spacing: 0.04em;
+    }
+
+    .card-btn-area {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+    }
+
+    /* ── Footer note ── */
+    .footer-note {
+      font-family: var(--sans);
+      font-size: 9px;
+      letter-spacing: 0.1em;
+      color: var(--text-sub);
+      opacity: 0.4;
+      text-align: center;
+      margin-top: 24px;
+    }
+
+    /* ── Decorative line ── */
+    .deco-line {
+      width: 1px;
+      height: 40px;
+      background: linear-gradient(180deg, transparent, var(--gold-dim), transparent);
+      margin: 0 auto 32px;
+      opacity: 0.5;
+    }
+  </style>
+</head>
+<body>
+
+<div class="bg-texture"></div>
+<div class="flash" id="flash"></div>
+
+<div id="app">
+
+  <!-- ── Opening ── -->
+  <div class="screen active" id="screen-opening">
+    <svg class="opening-emblem" viewBox="0 0 56 56" fill="none">
+      <rect x="1" y="1" width="54" height="54" stroke="#C9A84C" stroke-width="0.5" opacity="0.5"/>
+      <rect x="6" y="6" width="44" height="44" stroke="#C9A84C" stroke-width="0.3" opacity="0.3"/>
+      <line x1="28" y1="10" x2="28" y2="46" stroke="#C9A84C" stroke-width="0.5" opacity="0.4"/>
+      <line x1="10" y1="28" x2="46" y2="28" stroke="#C9A84C" stroke-width="0.5" opacity="0.4"/>
+      <circle cx="28" cy="28" r="8" stroke="#C9A84C" stroke-width="0.7" opacity="0.7"/>
+      <circle cx="28" cy="28" r="2" fill="#C9A84C" opacity="0.8"/>
+    </svg>
+
+    <div class="opening-label">Marui × Philosophy — Thinking Type</div>
+
+    <h1 class="opening-title">
+      あなたはどんな<br>思考をする人ですか
+    </h1>
+
+    <div class="opening-divider"></div>
+
+    <p class="opening-sub">
+      6つの問いに答えて、<br>あなたの思考タイプを見つけよう
+    </p>
+
+    <button class="btn-primary" id="btn-start">
+      診断をはじめる
+    </button>
+
+    <div class="footer-note" style="margin-top:32px;">6 Questions · 8 Types · 3 min</div>
+  </div>
+
+  <!-- ── Question ── -->
+  <div class="screen" id="screen-question">
+    <div class="question-header">
+      <div class="progress-meta">
+        <span class="progress-label">Question</span>
+        <span class="progress-count" id="q-count">1 / 6</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+      </div>
+      <div class="question-axis" id="q-axis"></div>
+    </div>
+
+    <div class="question-body">
+      <p class="question-text" id="q-text"></p>
+      <div class="choices" id="q-choices"></div>
+    </div>
+  </div>
+
+  <!-- ── Result ── -->
+  <div class="screen" id="screen-result">
+    <div class="result-inner">
+      <div class="result-label">Your Thinking Type</div>
+
+      <span class="result-type-prefix">The</span>
+      <h2 class="result-type-name" id="r-name"></h2>
+      <p class="result-subcopy" id="r-subcopy"></p>
+
+      <div class="result-divider"></div>
+
+      <div class="result-axes" id="r-axes"></div>
+
+      <p class="result-description" id="r-desc"></p>
+
+      <div class="philosopher-card">
+        <span class="philosopher-label">Philosopher</span>
+        <div class="philosopher-name" id="r-phil-name"></div>
+        <div class="philosopher-quote" id="r-phil-quote"></div>
+      </div>
+
+      <div class="result-btn-area">
+        <button class="btn-primary" id="btn-to-card">
+          あなたの一枚を見る
+        </button>
+        <button class="btn-secondary" id="btn-retry">
+          もう一度診断する
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Card ── -->
+  <div class="screen" id="screen-card">
+    <div class="card-inner">
+      <div class="card-label">Your Card</div>
+
+      <p class="card-copy">
+        あなたの思考スタイルを、<br>一枚に。
+      </p>
+
+      <div class="credit-card-mock" id="card-mock">
+        <div class="card-mock-bg"></div>
+        <div class="card-mock-stripe"></div>
+        <div class="card-mock-logo">
+          <span class="card-mock-logo-text">Marui</span>
+          <div class="card-mock-circles">
+            <div class="card-mock-circle"></div>
+            <div class="card-mock-circle"></div>
+          </div>
+        </div>
+        <div class="card-mock-number" id="card-number">•••• •••• •••• ••••</div>
+        <div class="card-mock-content">
+          <div class="card-mock-type" id="card-type-name"></div>
+          <div class="card-mock-name">Philosophy Card</div>
+        </div>
+      </div>
+
+      <p class="card-sub">
+        思考する人のための、<br>上質な一枚がここにある。
+      </p>
+
+      <div class="card-btn-area">
+        <button class="btn-primary" id="btn-apply">
+          カードに申し込む
+        </button>
+        <button class="btn-secondary" id="btn-back-result">
+          結果に戻る
+        </button>
+      </div>
+
+      <div class="footer-note" style="margin-top: 24px;">
+        ※ このボタンはデモ用です
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ── Data ── */
+const QUESTIONS = [
+  {
+    axis: 'Axis I  ·  Self vs. Society',
+    axisKey: 'axis1',
+    text: '何かを決めるとき、まず何を考える？',
+    a: { text: '自分がどうしたいか、自分にとって何が大切か', value: 'personal' },
+    b: { text: '周りへの影響や社会全体としてどうか',         value: 'social' }
+  },
+  {
+    axis: 'Axis I  ·  Self vs. Society',
+    axisKey: 'axis1',
+    text: '興味を持つのはどちらに近い？',
+    a: { text: '自分自身の内面や人生の意味',     value: 'personal' },
+    b: { text: '社会の仕組みや時代の流れ',       value: 'social' }
+  },
+  {
+    axis: 'Axis II  ·  Logic vs. Intuition',
+    axisKey: 'axis2',
+    text: '物事を理解するとき、どちらに近い？',
+    a: { text: '順序立てて論理的に考えたい',             value: 'logic' },
+    b: { text: 'まず感覚で掴んで、後から整理する',       value: 'intuition' }
+  },
+  {
+    axis: 'Axis II  ·  Logic vs. Intuition',
+    axisKey: 'axis2',
+    text: '誰かと意見が違うとき、あなたは？',
+    a: { text: 'なぜそう思うのか根拠を確認したくなる',   value: 'logic' },
+    b: { text: '相手の感覚や温度感を感じ取ろうとする',   value: 'intuition' }
+  },
+  {
+    axis: 'Axis III  ·  Cause vs. Hypothesis',
+    axisKey: 'axis3',
+    text: '考えるとき、どちらの方向に向かいやすい？',
+    a: { text: 'なぜそうなったのか、過去や原因を掘り下げる', value: 'cause' },
+    b: { text: 'これからどうなるか、可能性や未来を描く',     value: 'hypothesis' }
+  },
+  {
+    axis: 'Axis III  ·  Cause vs. Hypothesis',
+    axisKey: 'axis3',
+    text: '問題に直面したとき、まず何をする？',
+    a: { text: '原因を特定して、根拠のある解決策を探す',         value: 'cause' },
+    b: { text: '新しいアプローチやまだ試していない方法を考える', value: 'hypothesis' }
+  }
+];
+
+const TYPES = {
+  'personal-logic-cause': {
+    name: 'Philosopher',
+    subcopy: '私はなぜこう考えるのか',
+    axes: ['個人', '原理', '原因'],
+    description: '自分の思考の根拠を徹底的に問い続ける。感情より論理、未来より過去と現在を重視する。静かな問いの中に、深い知性が宿っている。',
+    philosopher: 'ソクラテス',
+    quote: '「無知の自覚こそが、知の出発点だ」'
+  },
+  'personal-logic-hypothesis': {
+    name: 'Architect',
+    subcopy: '私はどうあるべきか',
+    axes: ['個人', '原理', '仮説'],
+    description: '自分の人生を設計図のように構想する。論理的でありながら、未来志向の強い理想主義者。理性と意志によって、自らの在り方を彫刻していく。',
+    philosopher: 'カント',
+    quote: '「自分自身の人生の立法者たれ」'
+  },
+  'personal-intuition-cause': {
+    name: 'Poet',
+    subcopy: '私はどう感じてきたか',
+    axes: ['個人', '直感', '原因'],
+    description: '記憶と感情を手がかりに自分を知ろうとする。言葉や芸術に親しみ、内面の豊かさを大切にする。過去の体験が、現在の自分を照らしている。',
+    philosopher: 'キルケゴール',
+    quote: '「人生は後ろ向きにしか理解できないが、前向きにしか生きられない」'
+  },
+  'personal-intuition-hypothesis': {
+    name: 'Pioneer',
+    subcopy: '私はどこへ向かうのか',
+    axes: ['個人', '直感', '仮説'],
+    description: '直感を信じて行動し、体験から学ぶ。自分の可能性を信じ、未知の領域へ踏み出すことを恐れない。人生は、まだ見ぬ自分との出会いだ。',
+    philosopher: 'ニーチェ',
+    quote: '「自分自身になれ」'
+  },
+  'social-logic-cause': {
+    name: 'Analyst',
+    subcopy: '世界はなぜそうなっているか',
+    axes: ['全体', '原理', '原因'],
+    description: '社会や歴史の構造を論理的に解析する。感情より事実、現状の原因を徹底的に追う。世界の仕組みを理解することが、変革の第一歩だ。',
+    philosopher: 'マルクス',
+    quote: '「哲学者たちは世界をさまざまに解釈してきた。しかし重要なのは変えることだ」'
+  },
+  'social-logic-hypothesis': {
+    name: 'Visionary',
+    subcopy: '世界はどうあるべきか',
+    axes: ['全体', '原理', '仮説'],
+    description: '社会全体をより良くする設計を考える。理想から逆算して現実を組み替えようとする。より良き世界の青写真を描くことが、思考者の使命だ。',
+    philosopher: 'プラトン',
+    quote: '「理想国家を描くことが、哲学者の使命だ」'
+  },
+  'social-intuition-cause': {
+    name: 'Observer',
+    subcopy: '世界は今どう動いているか',
+    axes: ['全体', '直感', '原因'],
+    description: '空気を読み、時代の本質を直感的に掴む。言語化より先に感じ取り、後から意味を見出す。見えないものを見る目が、洞察の源泉だ。',
+    philosopher: 'ヘーゲル',
+    quote: '「時代の精神は、気づかぬうちに私たちを動かしている」'
+  },
+  'social-intuition-hypothesis': {
+    name: 'Catalyst',
+    subcopy: '世界を変えるのは何か',
+    axes: ['全体', '直感', '仮説'],
+    description: '感覚と熱量で社会を動かそうとする。理論より行動、分析より共感を重視する変革者。心に火をつけることが、世界を変える始まりだ。',
+    philosopher: 'ルソー',
+    quote: '「感じる心こそが、世界を変える力だ」'
+  }
+};
+
+/* ── State ── */
+let answers = {};
+let currentQ = 0;
+let resultType = null;
+
+/* ── DOM refs ── */
+const screens = {
+  opening:  document.getElementById('screen-opening'),
+  question: document.getElementById('screen-question'),
+  result:   document.getElementById('screen-result'),
+  card:     document.getElementById('screen-card')
+};
+const flash = document.getElementById('flash');
+
+/* ── Transition ── */
+function goTo(screenKey, delay = 0) {
+  flash.classList.add('show');
+  setTimeout(() => {
+    Object.values(screens).forEach(s => s.classList.remove('active'));
+    screens[screenKey].classList.add('active');
+    screens[screenKey].scrollTop = 0;
+    flash.classList.remove('show');
+  }, 150 + delay);
+}
+
+/* ── Question rendering ── */
+function renderQuestion() {
+  const q = QUESTIONS[currentQ];
+  document.getElementById('q-count').textContent = `${currentQ + 1} / ${QUESTIONS.length}`;
+  document.getElementById('q-axis').textContent = q.axis;
+  document.getElementById('q-text').textContent = q.text;
+  document.getElementById('progress-fill').style.width = `${(currentQ / QUESTIONS.length) * 100}%`;
+
+  const choicesEl = document.getElementById('q-choices');
+  choicesEl.innerHTML = '';
+
+  ['a', 'b'].forEach((key, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-card';
+    btn.innerHTML = `
+      <span class="choice-label">${key.toUpperCase()}</span>
+      <span class="choice-text">${q[key].text}</span>
+    `;
+    btn.addEventListener('click', () => onAnswer(q.axisKey, q[key].value));
+    choicesEl.appendChild(btn);
+  });
+}
+
+function onAnswer(axisKey, value) {
+  /* accumulate votes per axis */
+  if (!answers[axisKey]) answers[axisKey] = [];
+  answers[axisKey].push(value);
+
+  currentQ++;
+
+  if (currentQ < QUESTIONS.length) {
+    flash.classList.add('show');
+    setTimeout(() => {
+      renderQuestion();
+      flash.classList.remove('show');
+    }, 150);
+  } else {
+    calculateResult();
+    goTo('result');
+  }
+}
+
+/* ── Result logic ── */
+function majority(arr, a, b) {
+  const aCount = arr.filter(v => v === a).length;
+  return aCount >= arr.length / 2 ? a : b;
+}
+
+function calculateResult() {
+  const dim1 = majority(answers.axis1, 'personal', 'social');
+  const dim2 = majority(answers.axis2, 'logic', 'intuition');
+  const dim3 = majority(answers.axis3, 'cause', 'hypothesis');
+  const key = `${dim1}-${dim2}-${dim3}`;
+  resultType = TYPES[key];
+  renderResult();
+}
+
+function renderResult() {
+  document.getElementById('r-name').textContent = resultType.name;
+  document.getElementById('r-subcopy').textContent = resultType.subcopy;
+  document.getElementById('r-desc').textContent = resultType.description;
+  document.getElementById('r-phil-name').textContent = resultType.philosopher;
+  document.getElementById('r-phil-quote').textContent = resultType.quote;
+
+  const axesEl = document.getElementById('r-axes');
+  axesEl.innerHTML = resultType.axes.map(a => `<span class="axis-tag">${a}</span>`).join('');
+
+  /* Update card mock */
+  document.getElementById('card-type-name').textContent = `The ${resultType.name}`;
+}
+
+/* ── Button events ── */
+document.getElementById('btn-start').addEventListener('click', () => {
+  answers = {};
+  currentQ = 0;
+  renderQuestion();
+  goTo('question');
+});
+
+document.getElementById('btn-to-card').addEventListener('click', () => {
+  goTo('card');
+});
+
+document.getElementById('btn-retry').addEventListener('click', () => {
+  answers = {};
+  currentQ = 0;
+  renderQuestion();
+  goTo('question');
+});
+
+document.getElementById('btn-back-result').addEventListener('click', () => {
+  goTo('result');
+});
+
+document.getElementById('btn-apply').addEventListener('click', () => {
+  alert('申し込みページへ移動します');
+});
+</script>
+</body>
+</html>
